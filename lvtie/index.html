@@ -519,7 +519,7 @@ function lmap(){
   if(M.map)return M.map;
   if(!window.L)return null;
   const d=document.createElement('div');d.className='lmap';
-  const m=L.map(d,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:.5});
+  const m=L.map(d,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:1});
   d.style.position='absolute';d.style.inset='0';d.style.width='100%';d.style.height='100%';
   m.attributionControl.setPrefix(false);
   M.layer=L.layerGroup().addTo(m);M.map=m;
