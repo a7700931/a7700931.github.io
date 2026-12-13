@@ -542,14 +542,15 @@ function fitTo(){const m=M.map,s=M.spec;if(!m||!s)return;
   else m.jumpTo({center:[125,30],zoom:3.5});
   M.moved=false}
 function mountMap(spec){const el=document.getElementById('map');if(!el||!spec)return;
-  const m=lmap(el);if(!m){el.innerHTML='<p class="mapoff">地圖載入失敗，請確認網路後重新打開。</p>';return}
-  setTheme();
+  let m=null,err='';try{m=lmap(el)}catch(e){err=e&&e.message||String(e);M.map=null;if(M.box)M.box.remove();M.box=null;console.error(e)}
+  if(!m){el.innerHTML=`<p class="mapoff">地圖載入失敗，請確認網路後重新打開。${err?`<small>（${esc(err.slice(0,120))}）</small>`:''}</p>`;return}
+  try{setTheme();
   const same=M.key===spec.key&&M.moved;M.key=spec.key;M.spec=spec;
   M.marks.forEach(k=>k.remove());M.marks=[];
   for(const p of spec.pts){const w=document.createElement('div');w.className='pinwrap';w.innerHTML=pinHTML(p);
     M.marks.push(new maplibregl.Marker({element:w,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(m))}
   drawRoute();
-  if(!same)fitTo()}
+  if(!same)fitTo()}catch(e){console.error(e)}}
 /* where things are: looked up on OpenStreetMap's free search, one place per second */
 let geoBusy=false,geoMsg='',geoProg='';const geoTried=new Set();
 const hasLL=o=>Number.isFinite(o.lat)&&Number.isFinite(o.lng);
@@ -627,7 +628,7 @@ function render(){ensureCur();applyTheme();const t=cur();view.mapSpec=null;
   if(!t){$('#app').innerHTML=emptyHTML();return}
   const body=SECTION[ui.sec](t),hasMap=!!view.mapSpec;
   const head=`<button class="tbtn tpill" data-act="trips" aria-haspopup="dialog"><span class="tn">${esc(t.name)}</span>${IC.down}</button><button class="ib fb" data-act="menu" aria-label="行程設定">${IC.more}</button>`;
-  $('#app').innerHTML=(hasMap?`<div class="mapwrap"><div class="map" id="map" role="img" aria-label="地圖：${esc(ui.sec==='home'?t.name:'這天的行程')}"></div><div class="ftop">${head}</div>${mapUI(view.mapSpec)}</div>`:`<header class="top"><div class="wrap"><div class="row1">${head}</div></div></header>`)
+  $('#app').innerHTML=(hasMap?`<div class="mapwrap"><div class="map" id="map" role="region" aria-label="地圖：${esc(ui.sec==='home'?t.name:'這天的行程')}"></div><div class="ftop">${head}</div>${mapUI(view.mapSpec)}</div>`:`<header class="top"><div class="wrap"><div class="row1">${head}</div></div></header>`)
    +`<main id="main" class="${hasMap?'sheet':''}" role="tabpanel" aria-labelledby="sec-${ui.sec}"><div class="wrap ${view.fade?'fade':''}">${hasMap?'<div class="grab2" aria-hidden="true"></div>':''}${body}</div></main>
    <nav class="nav" role="tablist" aria-label="頁面">${SECS.slice(0,2).map(navBtn).join('')}<button class="plus" data-act="quick" aria-label="新增">${IC.plus}</button>${SECS.slice(2).map(navBtn).join('')}</nav>`;
   view.bounce=false;view.fade=false;wr(LU,ui);
