@@ -335,6 +335,7 @@ html[data-theme=day] .nav{background:#ffffffee;border-color:var(--line)}
 .lmap .leaflet-control-attribution{background:#0008;color:#ddd;font:10px/1.4 var(--sans);padding:1px 6px;border-radius:6px 0 0 0}
 html[data-theme=day] .lmap .leaflet-control-attribution{background:#fffc;color:#444}
 .lmap .leaflet-control-attribution a{color:inherit}
+.lmap .tl-night{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.85) saturate(.6)}
 .pinwrap{background:none;border:0}
 .pinwrap .pin{left:0;top:0}
 .mroute{stroke:#fff;stroke-opacity:.85;stroke-width:3;stroke-dasharray:2 8;stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -512,7 +513,7 @@ const navBtn=([k,n])=>`<button class="nb" role="tab" id="sec-${k}" aria-controls
 /* ---------- map: real street map (Leaflet, OpenStreetMap data, CARTO tiles) ---------- */
 const CITYLL={'福岡':[33.5902,130.4017],'博多':[33.5897,130.4207],'天神':[33.5911,130.3989],'太宰府':[33.5194,130.535],'由布院':[33.2652,131.3555],'湯布院':[33.2652,131.3555],'別府':[33.2846,131.4914],'熊本':[32.8031,130.7079],'長崎':[32.7503,129.8779],'小倉':[33.8869,130.8826],'東京':[35.6812,139.7671],'新宿':[35.6909,139.7003],'澀谷':[35.658,139.7016],'渋谷':[35.658,139.7016],'淺草':[35.7148,139.7967],'浅草':[35.7148,139.7967],'橫濱':[35.4437,139.638],'横浜':[35.4437,139.638],'鎌倉':[35.3192,139.5467],'箱根':[35.2324,139.1069],'大阪':[34.7025,135.4959],'京都':[35.0116,135.7681],'奈良':[34.6851,135.8048],'神戶':[34.6901,135.1955],'神戸':[34.6901,135.1955],'名古屋':[35.1709,136.8815],'廣島':[34.3853,132.4553],'広島':[34.3853,132.4553],'金澤':[36.5613,136.6562],'金沢':[36.5613,136.6562],'札幌':[43.0687,141.3508],'小樽':[43.1907,140.9947],'函館':[41.7687,140.7288],'富良野':[43.342,142.3832],'旭川':[43.7706,142.365],'仙台':[38.2601,140.8822],'那霸':[26.2124,127.6792],'那覇':[26.2124,127.6792],'沖繩':[26.2124,127.6792],'沖縄':[26.2124,127.6792],'石垣':[24.3448,124.1572],'河口湖':[35.498,138.769],'首爾':[37.5665,126.978],'釜山':[35.1796,129.0756],'台北':[25.033,121.5654],'台南':[22.9999,120.227],'高雄':[22.6273,120.3014]};
 const cityLL=(t,i)=>{const p=placeOf(t,i)||'';for(const k in CITYLL)if(p.includes(k))return CITYLL[k];return null};
-const TILE_URL={night:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',day:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'};
+const TILE_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const M={key:null,moved:false,map:null,tiles:null,layer:null,spec:null,theme:null,fitting:false};
 function lmap(){
   if(M.map)return M.map;
@@ -526,8 +527,8 @@ function lmap(){
   return m}
 function setTiles(){const th=ui.theme==='day'?'day':'night';if(M.theme===th)return;M.theme=th;
   if(M.tiles)M.map.removeLayer(M.tiles);
-  M.tiles=L.tileLayer(TILE_URL[th],{subdomains:'abcd',maxZoom:20,detectRetina:false,
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(M.map)}
+  M.tiles=L.tileLayer(TILE_URL,{maxZoom:19,className:'tl-'+th,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(M.map)}
 function pinHTML(p){return `<button class="pin" data-act="${p.act}" data-id="${esc(p.id)}" data-d="${p.d??''}" aria-label="${esc(p.name)}">${esc(p.e)}${p.n!==''&&p.n!=null?`<b>${esc(p.n)}</b>`:''}</button>`}
 function fitTo(){const m=M.map,s=M.spec;if(!m||!s)return;M.fitting=true;
   const ll=s.pts.map(p=>[p.lat,p.lng]);
