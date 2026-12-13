@@ -331,7 +331,7 @@ html[data-theme=day] .nav{background:#ffffffee;border-color:var(--line)}
 @media (min-width:700px){.hc{flex-basis:260px}}
 
 /* real street map (Leaflet) */
-.lmap{position:absolute;inset:0;z-index:0;isolation:isolate;background:var(--water)}
+.lmap{position:absolute;inset:0;width:100%;height:100%;z-index:0;isolation:isolate;background:var(--water)}
 .lmap .leaflet-control-attribution{background:#0008;color:#ddd;font:10px/1.4 var(--sans);padding:1px 6px;border-radius:6px 0 0 0}
 html[data-theme=day] .lmap .leaflet-control-attribution{background:#fffc;color:#444}
 .lmap .leaflet-control-attribution a{color:inherit}
@@ -519,6 +519,7 @@ function lmap(){
   if(!window.L)return null;
   const d=document.createElement('div');d.className='lmap';
   const m=L.map(d,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:.5});
+  d.style.position='absolute';d.style.inset='0';d.style.width='100%';d.style.height='100%';
   m.attributionControl.setPrefix(false);
   M.layer=L.layerGroup().addTo(m);M.map=m;
   m.on('movestart',()=>{if(!M.fitting)M.moved=true});
