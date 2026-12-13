@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <meta name="color-scheme" content="dark light">
 <title>旅帖</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,13 +330,10 @@ html[data-theme=day] .nav{background:#ffffffee;border-color:var(--line)}
 .panel{background:var(--bg)}
 @media (min-width:700px){.hc{flex-basis:260px}}
 
-/* real street map (Leaflet) */
+/* real street map (MapLibre) */
 .lmap{position:absolute;inset:0;width:100%;height:100%;z-index:0;isolation:isolate;background:var(--water)}
-.lmap .leaflet-control-attribution{background:#0008;color:#ddd;font:10px/1.4 var(--sans);padding:1px 6px;border-radius:6px 0 0 0}
-html[data-theme=day] .lmap .leaflet-control-attribution{background:#fffc;color:#444}
-.lmap .leaflet-control-attribution a{color:inherit}
-.lmap .tl-night{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.85) saturate(.6)}
-.pinwrap{background:none;border:0}
+html[data-theme=day] .pinwrap{width:0;height:0}
+.lmap .maplibregl-ctrl-attrib{font:10px/1.4 var(--sans)}
 .pinwrap .pin{left:0;top:0}
 .mroute{stroke:#fff;stroke-opacity:.85;stroke-width:3;stroke-dasharray:2 8;stroke-linecap:round;stroke-linejoin:round;fill:none}
 html[data-theme=day] .mroute{stroke:#1c1b19}
@@ -350,7 +347,7 @@ html[data-theme=day] .mroute{stroke:#1c1b19}
 <div id="live" class="vh" role="status" aria-live="polite"></div>
 <input type="file" id="coverIn" accept="image/*" hidden>
 <input type="file" id="bkIn" accept=".json,application/json" hidden>
-<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -510,41 +507,48 @@ function applyTheme_old(){document.documentElement.dataset.theme=ui.theme;const 
 const navBtn=([k,n])=>`<button class="nb" role="tab" id="sec-${k}" aria-controls="main" aria-selected="${ui.sec===k}" tabindex="${ui.sec===k?0:-1}" data-act="sec" data-s="${k}"><span style="display:grid;place-items:center">${IC[k]}<span>${n}</span></span></button>`;
 
 
-/* ---------- map: real street map (Leaflet, OpenStreetMap data, CARTO tiles) ---------- */
+/* ---------- map: real street map (MapLibre GL, OpenFreeMap vector maps, no key, no account) ---------- */
 const CITYLL={'福岡':[33.5902,130.4017],'博多':[33.5897,130.4207],'天神':[33.5911,130.3989],'太宰府':[33.5194,130.535],'由布院':[33.2652,131.3555],'湯布院':[33.2652,131.3555],'別府':[33.2846,131.4914],'熊本':[32.8031,130.7079],'長崎':[32.7503,129.8779],'小倉':[33.8869,130.8826],'東京':[35.6812,139.7671],'新宿':[35.6909,139.7003],'澀谷':[35.658,139.7016],'渋谷':[35.658,139.7016],'淺草':[35.7148,139.7967],'浅草':[35.7148,139.7967],'橫濱':[35.4437,139.638],'横浜':[35.4437,139.638],'鎌倉':[35.3192,139.5467],'箱根':[35.2324,139.1069],'大阪':[34.7025,135.4959],'京都':[35.0116,135.7681],'奈良':[34.6851,135.8048],'神戶':[34.6901,135.1955],'神戸':[34.6901,135.1955],'名古屋':[35.1709,136.8815],'廣島':[34.3853,132.4553],'広島':[34.3853,132.4553],'金澤':[36.5613,136.6562],'金沢':[36.5613,136.6562],'札幌':[43.0687,141.3508],'小樽':[43.1907,140.9947],'函館':[41.7687,140.7288],'富良野':[43.342,142.3832],'旭川':[43.7706,142.365],'仙台':[38.2601,140.8822],'那霸':[26.2124,127.6792],'那覇':[26.2124,127.6792],'沖繩':[26.2124,127.6792],'沖縄':[26.2124,127.6792],'石垣':[24.3448,124.1572],'河口湖':[35.498,138.769],'首爾':[37.5665,126.978],'釜山':[35.1796,129.0756],'台北':[25.033,121.5654],'台南':[22.9999,120.227],'高雄':[22.6273,120.3014]};
 const cityLL=(t,i)=>{const p=placeOf(t,i)||'';for(const k in CITYLL)if(p.includes(k))return CITYLL[k];return null};
-const TILE_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const M={key:null,moved:false,map:null,tiles:null,layer:null,spec:null,theme:null,fitting:false};
-function lmap(){
-  if(M.map)return M.map;
-  if(!window.L)return null;
-  const d=document.createElement('div');d.className='lmap';
-  const m=L.map(d,{zoomControl:false,attributionControl:true,worldCopyJump:true,zoomSnap:1});
-  d.style.position='absolute';d.style.inset='0';d.style.width='100%';d.style.height='100%';
-  m.attributionControl.setPrefix(false);
-  M.layer=L.layerGroup().addTo(m);M.map=m;
-  m.on('movestart',()=>{if(!M.fitting)M.moved=true});
-  return m}
-function setTiles(){const th=ui.theme==='day'?'day':'night';if(M.theme===th)return;M.theme=th;
-  if(M.tiles)M.map.removeLayer(M.tiles);
-  M.tiles=L.tileLayer(TILE_URL,{maxZoom:19,className:'tl-'+th,
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(M.map)}
+const STYLE={day:'https://tiles.openfreemap.org/styles/liberty',night:'https://tiles.openfreemap.org/styles/dark'};
+const M={key:null,moved:false,map:null,spec:null,theme:null,marks:[],box:null};
+const thm=()=>ui.theme==='day'?'day':'night';
+function lmap(el){
+  if(M.map){el.appendChild(M.box);M.map.resize();return M.map}
+  if(!window.maplibregl)return null;
+  const d=document.createElement('div');d.className='lmap';el.appendChild(d);M.box=d;M.theme=thm();
+  const m=new maplibregl.Map({container:d,style:STYLE[M.theme],center:[130.4,33.59],zoom:4,attributionControl:{compact:true},
+    dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:0});
+  m.touchZoomRotate.disableRotation();
+  m.on('style.load',drawRoute);
+  m.on('movestart',e=>{if(e.originalEvent)M.moved=true});
+  M.map=m;return m}
+function setTheme(){const th=thm();if(M.theme===th)return;M.theme=th;M.map.setStyle(STYLE[th])}
+function drawRoute(){const m=M.map,s=M.spec;if(!m||!m.isStyleLoaded())return;
+  const r=s&&s.line?s.pts.filter(p=>p.route).map(p=>[p.lng,p.lat]):[];
+  const data={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r.length>1?r:[]}};
+  const src=m.getSource('trip-route');
+  if(src)src.setData(data);
+  else{m.addSource('trip-route',{type:'geojson',data});
+    m.addLayer({id:'trip-route',type:'line',source:'trip-route',layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':M.theme==='day'?'#1c1b19':'#ffffff','line-opacity':.85,'line-width':3,'line-dasharray':[.6,2.4]}})}}
 function pinHTML(p){return `<button class="pin" data-act="${p.act}" data-id="${esc(p.id)}" data-d="${p.d??''}" aria-label="${esc(p.name)}">${esc(p.e)}${p.n!==''&&p.n!=null?`<b>${esc(p.n)}</b>`:''}</button>`}
-function fitTo(){const m=M.map,s=M.spec;if(!m||!s)return;M.fitting=true;
-  const ll=s.pts.map(p=>[p.lat,p.lng]);
-  if(ll.length>1)m.fitBounds(ll,{paddingTopLeft:[34,70],paddingBottomRight:[34,60],maxZoom:15,animate:false});
-  else if(ll.length===1)m.setView(ll[0],15,{animate:false});
-  else if(s.center)m.setView(s.center,12,{animate:false});
-  else m.setView([30,125],4,{animate:false});
-  M.moved=false;setTimeout(()=>{M.fitting=false},0)}
+function fitTo(){const m=M.map,s=M.spec;if(!m||!s)return;
+  const ll=s.pts.map(p=>[p.lng,p.lat]);
+  if(ll.length>1){const b=new maplibregl.LngLatBounds(ll[0],ll[0]);ll.forEach(x=>b.extend(x));
+    m.fitBounds(b,{padding:{top:70,left:40,right:40,bottom:56},maxZoom:15,animate:false})}
+  else if(ll.length===1)m.jumpTo({center:ll[0],zoom:15});
+  else if(s.center)m.jumpTo({center:[s.center[1],s.center[0]],zoom:12});
+  else m.jumpTo({center:[125,30],zoom:3.5});
+  M.moved=false}
 function mountMap(spec){const el=document.getElementById('map');if(!el||!spec)return;
-  const m=lmap();if(!m){el.innerHTML='<p class="mapoff">地圖載入失敗，請確認網路後重新打開。</p>';return}
-  el.appendChild(m.getContainer());setTiles();m.invalidateSize(false);
+  const m=lmap(el);if(!m){el.innerHTML='<p class="mapoff">地圖載入失敗，請確認網路後重新打開。</p>';return}
+  setTheme();
   const same=M.key===spec.key&&M.moved;M.key=spec.key;M.spec=spec;
-  M.layer.clearLayers();
-  const r=spec.line?spec.pts.filter(p=>p.route).map(p=>[p.lat,p.lng]):[];
-  if(r.length>1)L.polyline(r,{className:'mroute',interactive:false}).addTo(M.layer);
-  for(const p of spec.pts)L.marker([p.lat,p.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'pinwrap',html:pinHTML(p),iconSize:[0,0]})}).addTo(M.layer);
+  M.marks.forEach(k=>k.remove());M.marks=[];
+  for(const p of spec.pts){const w=document.createElement('div');w.className='pinwrap';w.innerHTML=pinHTML(p);
+    M.marks.push(new maplibregl.Marker({element:w,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(m))}
+  drawRoute();
   if(!same)fitTo()}
 /* where things are: looked up on OpenStreetMap's free search, one place per second */
 let geoBusy=false,geoMsg='',geoProg='';const geoTried=new Set();
