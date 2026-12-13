@@ -543,7 +543,7 @@ function fitTo(){const m=M.map,s=M.spec;if(!m||!s)return;
   M.moved=false}
 function mountMap(spec){const el=document.getElementById('map');if(!el||!spec)return;
   let m=null,err='';try{m=lmap(el)}catch(e){err=e&&e.message||String(e);M.map=null;if(M.box)M.box.remove();M.box=null;console.error(e)}
-  if(!m){el.innerHTML=`<p class="mapoff">地圖載入失敗，請確認網路後重新打開。${err?`<small>（${esc(err.slice(0,120))}）</small>`:''}</p>`;return}
+  if(!m){el.innerHTML=`<p class="mapoff">${err?'這個瀏覽器沒辦法畫地圖，行程和 Google 地圖按鈕一樣可以用。':'地圖載入失敗，請確認網路後重新打開。'}</p>`;return}
   try{setTheme();
   const same=M.key===spec.key&&M.moved;M.key=spec.key;M.spec=spec;
   M.marks.forEach(k=>k.remove());M.marks=[];
